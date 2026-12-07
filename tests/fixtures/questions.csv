@@ -1,0 +1,10 @@
+id,group_id,lang,question,answer,document,evidence,type,split,cross_lingual
+1,g1,ru,ЗАГЛУШКА вопрос 1,ЗАГЛУШКА ответ,stub_ru.txt,содержит перенос слова и лишние пробелы,answerable,dev,0
+2,g1,en,STUB question 1,STUB answer,stub_ru.txt,содержит перенос слова и лишние пробелы,answerable,dev,1
+3,g1,kk,ЖАЛҒАН сұрақ 1,ЖАЛҒАН жауап,stub_ru.txt,содержит перенос слова и лишние пробелы,answerable,dev,1
+4,g2,kk,ЖАЛҒАН сұрақ 2,ЖАЛҒАН жауап,stub_kk.txt,Дәйексөзді іздеуді тексеруге арналған,answerable,dev,0
+5,g2,ru,ЗАГЛУШКА вопрос 2,ЗАГЛУШКА ответ,stub_kk.txt,Дәйексөзді іздеуді тексеруге арналған,answerable,test,0
+6,g3,ru,ЗАГЛУШКА вопрос 3,ЗАГЛУШКА ответ,stub_ru.txt,этой цитаты нет в документе,answerable,dev,0
+7,g4,en,STUB question 4,,missing.txt,,answerable,dev,1
+8,g5,ru,ЗАГЛУШКА без ответа,,stub_ru.txt,Пункт 1,no_answer,test,0
+8,g6,xx,STUB,,,,maybe,train,2

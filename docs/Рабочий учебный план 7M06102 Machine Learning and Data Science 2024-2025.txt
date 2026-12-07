@@ -1,0 +1,313 @@
+HAO "КАЗАХСКИЙ НАЦИОНАЛЬНЫЙ ИССЛЕДОВАТЕЛЬСКИЙ ТЕХНИЧЕСКИЙ УНИВЕРСИТЕТ нменн К.
+
+rr
+
+big
+
+аль,
+
+азақ ул,
+
+SATBAYEV
+UNIVERSITY
+
+ы
+әмме:
+
+р
+
+2 УЧЕБНЫЙ ПЛАН
+ОБРАЗОВАТЕЛЬНОЙ ПРОГРАММЫ для набора на 2024-2025 уч. год (Осень)
+
+Образовательная программа 7M06102 - "Machine Learning & Data Science"
+Группа образовательных программ M094 - "Информационные технологии"
+
+‘Академическая степень: Магистр технических наук
+Аудитор | СРО (в | Форма | Распределение аудиторных занятий по
+
+Форма обучения: очная
+Наименование дисциалин
+
+Код
+дисциплин том
+бр числе 1 семестр |2 семестр | 3 семестр
+[лек/лаб/з | СРОП)
+| ЦИКЛ БАЗОВЫХ ДИСЦИПЛИН (БД)
+М-1. Модуль базовой подготовки (вузовский компонент)
+
+компонент по выбору
+
+БДКВ 5 150
+
+Методология научного исследования и инновационная
+ность
+[Искусственный интеллект и Машинное обучение:
+
+CSE770
+|С5Е784
+
+Моделирование экосистем
+[Глубокое обучение в NLP
+Reinforcement Leaming
+
+азработка интеллектуальных приложении
+Генеративный ИИ
+
+Business Intelligence
+(С5Е794 |Кебетеһ Project
+M-3. Практико-орнентированный модуль
+ААР273 |Педагогическая практика БДВК 8
+ААР256 |Исследовательская практика ПД, ВК 4
+М-4. Научно-нсследовательский модуль
+Научно-исследовательская работа магистранта, включая
+AAP268 |прохождение стажировки и выполнение магистерской НИРМ ВК 4 4
+[диссертации
+|Научно-исследовательскал работа магистранта, включая
+AAP268 | прохождение стажировки и выполнение магистерской НИРМ ВК 4 4
+дис
+Научно-исследоввтельская рибота магистранта, включая
+ААР251 |прохождение стажировки и выполнение магистерской НИРМ ВК 2 2
+танин
+Научно-нсслодовательская работа магистранта, включая
+ААР255 |прохождение стажировки и выполнение магистерской НИРМ ВК м 14
+М-5. Модуль итоговой аттестации. |
+ЕСА212 мление и защита й ИА [8 |
+Итого по УНИВЕРСИТЕТУ: 30 31
+60 60
+
+Гонконгский город
+CS5187_|Group 2. CS5187 Vision and Image
+CS6535_|Group 1. CS6535 Guided Study in Artificial Intelligence
+С85222 |С55222 Computer Networks and Internets
+С$5351 |С55351 Software Engineering
+
+€S6520 |Отош 1. С56520 Project
+Group 2. CS6491 Topics in Optimization and its Applications in
+Computer Science
+
+Итого по УНИВЕРСИТЕТУ:
+
+Примечание:
+Major requirement Core MR Core
+Major requirement Elective MR Elective
+
+Количество кредитов за весь пернод об
+
+Циклы дисциплин
+
+вузовский
+компонент (ВК)
+компонент по
+выбору (КВ)
+ero
+
+a
+20 15 35
+38 15 53
+Всего по теоретическому обучению: 58
+
+НИРМ
+
+Итоговая аттестация
+
+е
+
+8
+
+30 | 120
+
+Решение Учёного совета КазНИТУ им. K.Carnaena, Протокол мот du. OY 2024 г.
+
+Решение Учебно-методического совета КазНИТУ им. К.Сатпаева. Протокол №6 © = 3 & 2024 г.
+
+Член Правления-Проректор по академическим вопросам Р.К. Ускенбаева
+
+Mo. директор института АнИТ Ж.Б. Кальпеева
+
+Заведующий кафедрой Программная инженерия Ф.Н. Абдолдина
+
+Представитель Совета от работодателей, Президент Ассоциации иновационных компаний СЭЗ
+
+"ПИТ", к.ф.-м.н. Э.Т. Конысбаев
+
+APPROVED
+Vice-Rector
+of City University of Hong Kong SAR
+
+« » 77 2024у.
+
+ploma Master's degree educational program 7M06102 - "Machine Learning & Data Science"
+at KazNRTU named after K.Satpayev
+
+and "Computer Science" City University of Hong Kong SAR
+
+The educational program is carried out on the basis of:
+- 1-2 semesters at KazNRTU
+- 3-4 semesters at City University of Hong Kong SAR
+
+Discipline re-credit system
+(mutual correspondence of disciplines, modules and practices)
+
+City University of Hong Kong SAR
+
+KazNRTU named after K.Satpayev
+№
+7 Name of the discipline amen ss Name of the discipline Amount of
+credits credits
+
+1 semester
+| I|LNG210 English (professional) |
+| 2|Н9М214 Management Psychology |3 | |
+3 5
+5.
+even, [4 fT Ademend tens
+,
+
+Қ City С$Е770 Methodology of scientific research and
+University of | 5]. .
+innovation
+
+Hong Kong
+
+ICSE784 Artificial Intelligence and Machine
+SAR) . 5
+Хеаг 1 (0 Learning
+
+credits AAP268 Research work of a master's student,
+7|including intemship and completion of a master's
+thesis
+Credits earned at KazNRTU named after Credits transferred to City University of Hong
+
+City
+К.Зафауеу Kong SAR
+
+University
+of Hong
+
+2 semester
+
+| _8|HUM212 History and philosophy of science
+| 9|HUM213 Higher school pedagogy
+
+extaraction
+(0 credits, | 12|С5Е799 IT project management 5
+City | С5Е284 Applied Machine Learning & Deep Е
+University of Learning
+и с ee 5
+Hong Kong CSE787Big Data processing and applications
+
+SAR) CSE788 NLP Basics
+
+ы ААР268 Research work of a master's student,
+
+including internship and completion of a master's
+thesis
+
+Credits earned at KazNRTU named after’
+K.Satpayev
+
+(С5Е789 Computer vision and image processing
+
+15 |CSE706 Ecosystem Modeling 5
+CSE790 Deep leaming іп NLP
+
+Credits transferred to City University of Hong
+
+г
+в
+ES
+ж
+
+3 semester
+
+Group 2. CS5187 Vision and Image
+
+Group 1. CS6535 Guided Study in Artificial
+
+55222 Computer Networks and Internets
+55351 Software Engineering
+С55481 Data Engineering
+
+в
+=
+8
+8
+
+(15 credits,
+City
+
+University of
+
+о
+
+ЕО
+93 Ww
+ом
+ЕЕ
+о
+a
+ет
+“3
+8
+В
+б.
+Е
+о
+і
+а
+%
+
+5Е798 Computational Intelligence
+IMNG782 Sustainable development strategies
+
+|_|
+Sem А -
+
+Hong Kone | 15792 Reinforcement Leaming
+Year 2 (33 ) 17|CSE791 Development of Intelligent Applications 5
+credits (С5Е793 Generative AI
+
+City CSE794 Reserch Project
+University ААР229 Pedagogical practice
+
+[18] |4 |
+|19) a
+ААР251 Research work of a master's student,
+can internship and completion of a master's pe fo
+thesis
+
+K.Satpayev Kong SAR)
+
+4 semester
+
+А.АР255 Research work of a master's student,
+21|including internship and completion of a master's
+
+thesis
+(18 credits, | | age Processing
+City Е
+University of
+Hong Kong | |
+SAR)
+
+2:
+AAP256 Research practice
+ECA212 Preparation and defense of a master's
+thesis
+
+Credits earned at KazNRTU named after’
+
+and Applications
+И ОИ
+Г |
+4 |
+120
+
+Total Total 33
+Agreed at KazNRTU named after K. Satpayev Agreed by City University of Hong Kong SAR
+Ката Director of the >
+Institute of Automation and Kalpeeva Zh.B. Dean of the Faculty
+Information Technology
+Head of the Department of Abdoldina Ғ.М.
+
+Software Engineering

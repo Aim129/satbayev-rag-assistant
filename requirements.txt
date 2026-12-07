@@ -1,0 +1,10 @@
+# torch с CUDA берётся из системного Python (venv создан с --system-site-packages),
+# чтобы не скачивать ~2.5 ГБ заново. Установка с нуля:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu130
+torch>=2.4
+numpy>=2.0
+pandas>=2.2
+sentence-transformers>=3.0
+faiss-cpu>=1.8
+rank-bm25>=0.2.2
+python-dotenv>=1.0
