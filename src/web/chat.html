@@ -94,7 +94,7 @@ const T = {
         hint:"Enter — отправить, Shift+Enter — новая строка. Ответ составлен языковой моделью — сверяйтесь с источником.",
         sources:"Источники", other:"Другие найденные фрагменты", found:"Найденные фрагменты", page:"стр.",
         open:"Открыть страницу", more:"Показать весь фрагмент", less:"Свернуть", thinking:"Ищу в документах",
-        meta:(s,l)=>`поиск ${s} мс · ответ ${l} с`, translated:"модель ответила со словами на другом языке — ответ автоматически переведён на казахский", nocite:"Модель не указала номер источника — проверьте фрагменты ниже.",
+        meta:(s,l)=>`поиск ${s} мс · ответ ${l} с`, translated:"ответ составлен по-русски и автоматически переведён на казахский", draft:"Русский вариант ответа (до перевода)", nocite:"Модель не указала номер источника — проверьте фрагменты ниже.",
         refusal:"Ответ не найден в документах. Ниже — что удалось найти по запросу.",
         empty:"Спросите о правилах обучения, академическом календаре, стипендиях и грантах…", err:"Ошибка: " },
   kk: { title:"Satbayev University студенттеріне арналған көмекші", sub:"Тек университеттің ресми құжаттары бойынша жауап береді",
@@ -102,7 +102,7 @@ const T = {
         hint:"Enter — жіберу, Shift+Enter — жаңа жол. Жауапты тілдік модель құрастырады — дереккөзбен салыстырыңыз.",
         sources:"Дереккөздер", other:"Басқа табылған үзінділер", found:"Табылған үзінділер", page:"бет",
         open:"Бетті ашу", more:"Толық көрсету", less:"Жасыру", thinking:"Құжаттардан іздеп жатырмын",
-        meta:(s,l)=>`іздеу ${s} мс · жауап ${l} с`, translated:"жауапта басқа тілдегі сөздер болды — жауап қазақ тіліне автоматты түрде аударылды", nocite:"Модель дереккөз нөмірін көрсетпеді — төмендегі үзінділерді тексеріңіз.",
+        meta:(s,l)=>`іздеу ${s} мс · жауап ${l} с`, translated:"жауап орыс тілінде құрастырылып, қазақ тіліне автоматты түрде аударылды", draft:"Жауаптың орысша нұсқасы (аударманың алдында)", nocite:"Модель дереккөз нөмірін көрсетпеді — төмендегі үзінділерді тексеріңіз.",
         refusal:"Құжаттардан жауап табылмады. Төменде — сұрау бойынша табылғандар.",
         empty:"Оқу ережелері, академиялық күнтізбе, шәкіртақы мен гранттар туралы сұраңыз…", err:"Қате: " },
   en: { title:"Satbayev University Student Assistant", sub:"Answers only from official university documents",
@@ -110,7 +110,7 @@ const T = {
         hint:"Enter to send, Shift+Enter for a new line. Answers are written by a language model — check the source.",
         sources:"Sources", other:"Other retrieved fragments", found:"Retrieved fragments", page:"p.",
         open:"Open page", more:"Show full fragment", less:"Collapse", thinking:"Searching the documents",
-        meta:(s,l)=>`search ${s} ms · answer ${l} s`, translated:"the model mixed in another language — the answer was automatically translated into Kazakh", nocite:"The model did not cite a source number — check the fragments below.",
+        meta:(s,l)=>`search ${s} ms · answer ${l} s`, translated:"the answer was written in Russian and automatically translated into Kazakh", draft:"Russian version of the answer (before translation)", nocite:"The model did not cite a source number — check the fragments below.",
         refusal:"No answer found in the documents. Below is what the search returned.",
         empty:"Ask about study rules, the academic calendar, scholarships and grants…", err:"Error: " },
 };
@@ -170,7 +170,11 @@ function render(box, r, id) {
   } else {
     html += `<div class="meta">${t.nocite}</div><h3>${t.found}</h3>${r.sources.map(s => srcCard(s, id, t)).join("")}`;
   }
-  html += `<div class="meta">${t.meta(r.search_ms, r.llm_s)}${r.lang_fix && r.lang_fix.translated ? " · " + t.translated : ""}</div>`;
+  const fix = r.lang_fix || {};
+  // казахский ответ, переведённый с русского черновика: черновик можно открыть и сверить
+  if (fix.translated && fix.draft_ru && fix.mode === "pivot")
+    html += `<details><summary>${t.draft}</summary><div class="src-text">${esc(fix.draft_ru)}</div></details>`;
+  html += `<div class="meta">${t.meta(r.search_ms, r.llm_s)}${fix.translated && fix.mode === "pivot" ? " · " + t.translated : ""}</div>`;
   box.innerHTML = html;
 }
 

@@ -136,7 +136,8 @@ def test_admin_add_update_delete():
 
 
 def test_kk_language_fix():
-    from src.lang_fix import KK_TAIL, RU_SHARE_MAX, ru_share
+    from src.lang_fix import (KK_TAIL, RU_SHARE_MAX, check_translation, join_sentences, ru_share,
+                              ru_terms_left, split_sentences)
 
     # ответы qwen3 из чата на ноутбуке (07.12.2026) и из этапа 6
     mixed = ("Магистратураны бітіру үшін магистрантың освоить не менее 120 академических кредиттері қажет [1]. "
@@ -145,29 +146,61 @@ def test_kk_language_fix():
     kazakh = "Емтихан сессиясы 04.05.2026 — 23.05.2026 жылдарында басталады [2]."
     assert ru_share(mixed) > RU_SHARE_MAX and ru_share(russian) > 0.3
     assert ru_share(kazakh) == 0 and ru_share("Қолжетімді дереккөздерде ақпарат табылмады.") == 0
+    assert ru_terms_left("Оценка «W» — пәннен бас тарту, медицинская справка керек") == ["оценка", "медицинская", "справка"]
+    assert ru_terms_left(kazakh) == []
+
+    # ссылки [n] отделяются от предложений и возвращаются на место
+    ru = "Нужен документ о высшем образовании [1]. GPA не ниже 3,5 [2], [3]. До 25.08.2026 г. включительно."
+    assert [c for _, c in split_sentences(ru)] == ["[1]", "[2], [3]", ""]
+    assert join_sentences(split_sentences(ru)) == ru
+    # проверка смысла (переводы — ЗАГЛУШКИ, написаны для теста)
+    assert check_translation(ru, "Жоғары білім туралы құжат керек [1]. GPA кемінде 3.5 [2], [3]. 25.08.2026 дейін.") == {}
+    bad = check_translation(ru, "Орта білім туралы құжат керек [1]. GPA 3.5 [2]. 26.08.2026 дейін.")
+    assert set(bad) == {"numbers", "cites", "terms"}
+    assert "direction" in check_translation("Не более 35 кредитов [1].", "Кемінде 35 кредит [1].")
 
     calls = []
 
-    def run(replies, lang="kk"):
+    def run(replies, lang="kk", translator=None):
         calls.clear()
         it = iter(replies)
         a, _ = make("")
         a.llm = lambda m: (calls.append(m), next(it))[1]
+        a.translator = translator
         return a.ask("Эдвайзер деген кім?", lang)
 
-    # русский ответ → перевод принят (перевод — ЗАГЛУШКА, написан для теста)
+    # --- без переводчика: правило языка → автоперевод своей моделью → точечная замена терминов
     r = run([russian, "Эдвайзер — білім алушының академиялық тәлімгері қызметін атқаратын оқытушы [1]."])
     assert r["lang_fix"]["translated"] and r["cited"] == [1] and "тәлімгері" in r["answer"]
     assert KK_TAIL in calls[0][-1]["content"] and len(calls) == 2
-    # перевод потерял ссылку [1] → оставляем исходный ответ
-    r = run([russian, "Эдвайзер — білім алушының академиялық тәлімгері."])
-    assert not r["lang_fix"]["translated"] and r["answer"] == russian
-    # казахский ответ → второй вызов не нужен
+    # перевод потерял ссылку [1] → исходный ответ; точечная правка изменила число → тоже отклонена
+    r = run([russian, "Эдвайзер — білім алушының академиялық тәлімгері.", "Эдвайзер 2 [1]."])
+    assert not r["lang_fix"]["translated"] and r["answer"] == russian and r["lang_fix"]["postedit_ok"] is False
+    # казахский ответ без русских терминов → второй вызов не нужен
     r = run([kazakh])
     assert not r["lang_fix"]["translated"] and len(calls) == 1
+    # точечная правка: «оценка» → «баға», остальное не меняется
+    r = run(["Оценка «W» пәннен бас тартуды білдіреді [4].", "Баға «W» пәннен бас тартуды білдіреді [4]."])
+    assert r["answer"].startswith("Баға") and r["lang_fix"]["postedit_ok"]
     # ru-вопрос: промпт без изменений, проверки нет
     r = run(["Ответ [1]."], "ru")
     assert r["lang_fix"] is None and KK_TAIL not in calls[0][-1]["content"]
+
+    # --- с переводчиком (ЗАГЛУШКА): qwen3 пишет по-русски, переводчик переводит по предложениям
+    good = lambda ru: "Эдвайзер — білім алушының академиялық тәлімгері болып табылатын оқытушы [1]."  # noqa: E731
+    r = run([russian], translator=good)
+    assert "на русском языке" in calls[0][0]["content"] and len(calls) == 1
+    assert r["lang_fix"]["mode"] == "pivot" and r["lang_fix"]["draft_ru"] == russian and r["cited"] == [1]
+    # перевод потерял ссылку → не показываем, запасной путь (прямой kk-ответ)
+    r = run([russian, kazakh], translator=lambda ru: "Эдвайзер — оқытушы.")
+    assert r["lang_fix"]["mode"] == "pivot→direct" and r["answer"] == kazakh
+    # отказ не переводится: казахская фраза отказа
+    r = run(["Информация не найдена в доступных источниках."], translator=good)
+    assert r["refusal"] and r["answer"] == "Қолжетімді дереккөздерде ақпарат табылмады."
+    # черновик уже казахский → переводчик не вызывается
+    kk_draft = "Күзгі семестрде FX бағасын қайта тапсыру кезеңі 04.01.2027 – 08.01.2027 [2]."
+    r = run([kk_draft], translator=lambda ru: 1 / 0)
+    assert r["answer"] == kk_draft and not r["lang_fix"]["translated"]
 
 
 if __name__ == "__main__":
