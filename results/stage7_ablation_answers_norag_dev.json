@@ -1,0 +1,25 @@
+{
+ "backend": "ollama",
+ "model": "qwen3:4b-instruct-2507-q4_K_M",
+ "options": {
+  "temperature": 0.0,
+  "num_predict": 512,
+  "num_ctx": 4096,
+  "repeat_penalty": 1.1,
+  "num_gpu": 99
+ },
+ "generation": {
+  "temperature": 0.0,
+  "max_tokens": 512,
+  "num_ctx": 4096
+ },
+ "retrieval": "fixed 500/100, BAAI/bge-m3 fp16, dense top-5",
+ "n": 104,
+ "sec_per_answer": 1.8,
+ "hardware": "i5-12500H / 16GB / RTX 3050 Laptop 4GB",
+ "variant": "rp11_norag",
+ "split": "dev",
+ "contexts": "stage6_contexts_dev.json",
+ "system_prompt": "Ты — ассистент для студентов Satbayev University. Ответь на вопрос студента.\nПравила:\n1. Если ты не знаешь ответа, ответь ровно одной фразой: «{refusal}» — и ничего больше.\n2. Отвечай на {lang_name} языке.\n3. Отвечай кратко: 1–5 предложений.",
+ "date": "2026-12-07 17:10"
+}

@@ -1,0 +1,25 @@
+{
+ "backend": "ollama",
+ "model": "qwen3:4b-instruct-2507-q4_K_M",
+ "options": {
+  "temperature": 0.0,
+  "num_predict": 512,
+  "num_ctx": 4096,
+  "repeat_penalty": 1.1,
+  "num_gpu": 99
+ },
+ "generation": {
+  "temperature": 0.0,
+  "max_tokens": 512,
+  "num_ctx": 4096
+ },
+ "retrieval": "fixed 500/100, intfloat/multilingual-e5-base, dense top-5",
+ "n": 104,
+ "sec_per_answer": 2.4,
+ "hardware": "i5-12500H / 16GB / RTX 3050 Laptop 4GB",
+ "variant": "rp11",
+ "split": "dev",
+ "contexts": "stage7_ablation_contexts_e5_dev.json",
+ "system_prompt": "Ты — ассистент для студентов Satbayev University. Ты отвечаешь на вопросы только по фрагментам официальных документов университета, которые даны ниже.\nПравила:\n1. Используй только информацию из фрагментов. Ничего не добавляй из своих знаний.\n2. После каждого факта ставь ссылку на номер фрагмента в квадратных скобках, например [2].\n3. Если во фрагментах нет ответа на вопрос, ответь ровно одной фразой: «{refusal}» — и ничего больше.\n4. Отвечай на {lang_name} языке, даже если фрагменты на другом языке.\n5. Отвечай кратко: 1–5 предложений.",
+ "date": "2026-12-07 17:20"
+}
