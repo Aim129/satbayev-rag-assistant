@@ -135,6 +135,41 @@ def test_admin_add_update_delete():
         shutil.rmtree(tmp)
 
 
+def test_kk_language_fix():
+    from src.lang_fix import KK_TAIL, RU_SHARE_MAX, ru_share
+
+    # ответы qwen3 из чата на ноутбуке (07.12.2026) и из этапа 6
+    mixed = ("Магистратураны бітіру үшін магистрантың освоить не менее 120 академических кредиттері қажет [1]. "
+             "Бұл қажеттілік научно-педагогической магистратуры және профильной магистратуры үшін бар [2].")
+    russian = "Эдвайзер — преподаватель, выполняющий функции академического наставника обучающегося [1]."
+    kazakh = "Емтихан сессиясы 04.05.2026 — 23.05.2026 жылдарында басталады [2]."
+    assert ru_share(mixed) > RU_SHARE_MAX and ru_share(russian) > 0.3
+    assert ru_share(kazakh) == 0 and ru_share("Қолжетімді дереккөздерде ақпарат табылмады.") == 0
+
+    calls = []
+
+    def run(replies, lang="kk"):
+        calls.clear()
+        it = iter(replies)
+        a, _ = make("")
+        a.llm = lambda m: (calls.append(m), next(it))[1]
+        return a.ask("Эдвайзер деген кім?", lang)
+
+    # русский ответ → перевод принят (перевод — ЗАГЛУШКА, написан для теста)
+    r = run([russian, "Эдвайзер — білім алушының академиялық тәлімгері қызметін атқаратын оқытушы [1]."])
+    assert r["lang_fix"]["translated"] and r["cited"] == [1] and "тәлімгері" in r["answer"]
+    assert KK_TAIL in calls[0][-1]["content"] and len(calls) == 2
+    # перевод потерял ссылку [1] → оставляем исходный ответ
+    r = run([russian, "Эдвайзер — білім алушының академиялық тәлімгері."])
+    assert not r["lang_fix"]["translated"] and r["answer"] == russian
+    # казахский ответ → второй вызов не нужен
+    r = run([kazakh])
+    assert not r["lang_fix"]["translated"] and len(calls) == 1
+    # ru-вопрос: промпт без изменений, проверки нет
+    r = run(["Ответ [1]."], "ru")
+    assert r["lang_fix"] is None and KK_TAIL not in calls[0][-1]["content"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
