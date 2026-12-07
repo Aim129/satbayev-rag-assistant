@@ -12,6 +12,8 @@
 Команды (из корня проекта, Ollama должна быть запущена):
     .venv\\Scripts\\python -m src.assistant ask "Сколько кредитов нужно для перевода на 2 курс?"
     .venv\\Scripts\\python -m src.assistant check   # совпадает ли поиск на CPU с результатами этапа 6 (dev)
+    .venv\\Scripts\\python -m src.assistant langcheck   # kk-ответы до / после исправления языка (dev)
+Отличие чата от экспериментов: для kk-вопросов — строгое правило языка и автоперевод (src/lang_fix.py).
 Чат в браузере — src/chat_app.py.
 """
 import argparse
@@ -21,6 +23,7 @@ import time
 from bisect import bisect_right
 
 from src.generation import REFUSAL, VARIANTS, build_messages, detect_lang, ollama_client
+from src.lang_fix import RU_SHARE_MAX, ru_share, translate_messages, with_kk_rule
 
 EMBED_MODEL = "BAAI/bge-m3"
 LLM_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
@@ -141,7 +144,7 @@ class Assistant:
         top = self.search(question, self.k)
         t1 = time.perf_counter()
         found = [self.chunks[ci] for ci in top]
-        answer = self.llm(build_messages(question, lang, found)).strip()
+        answer, fix = self.generate(question, lang, found)
         t2 = time.perf_counter()
 
         cited = cited_numbers(answer, len(found))
@@ -153,8 +156,26 @@ class Assistant:
                             "page": p1, "page_end": p2, "start": c["start"], "end": c["end"],
                             "text": c["text"], "cited": n in cited})
         return {"question": question, "lang": lang, "answer": answer, "refusal": refusal,
-                "cited": cited, "sources": sources,
+                "cited": cited, "sources": sources, "lang_fix": fix,
                 "search_ms": round((t1 - t0) * 1000), "llm_s": round(t2 - t1, 1)}
+
+    def generate(self, question, lang, found, kk_fix=True):
+        """Ответ LLM. Для kk: строгое правило языка, а если ответ всё равно с русскими словами —
+        перевод ответа на казахский той же моделью (см. src/lang_fix.py)."""
+        msgs = build_messages(question, lang, found)
+        if lang != "kk" or not kk_fix:
+            return self.llm(msgs).strip(), None
+        answer = self.llm(with_kk_rule(msgs)).strip()
+        share = ru_share(answer)
+        fix = {"ru_share": round(share, 2), "translated": False}
+        if share > RU_SHARE_MAX:
+            tr = self.llm(translate_messages(answer)).strip()
+            tr_share = ru_share(tr)
+            fix["translation_ru_share"] = round(tr_share, 2)
+            # перевод принимаем, только если русских слов стало меньше и ссылки [n] сохранились
+            if tr and tr_share < share and cited_numbers(tr, len(found)) == cited_numbers(answer, len(found)):
+                answer, fix["translated"] = tr, True
+        return answer, fix
 
     def page_text(self, doc, page, start=None, end=None):
         """Текст страницы (нормализованный, как его видел поиск) — для кнопки «Открыть страницу».
@@ -198,14 +219,66 @@ def check_cpu_search():
         print(f"  {qid}: общих фрагментов {common}/5")
 
 
+def langcheck(limit=None):
+    """dev, только kk-вопросы, фрагменты этапа 6 (stage6_contexts_dev.json): доля ответов с русскими
+    словами до (ответы rp11 из этапа 6) и после исправления чата. Test не трогаем.
+    Результат: results/stage8_kk_lang_dev.json и .csv (ответы до/после — для проверки глазами)."""
+    import csv
+
+    from src.generation import CONTEXTS, RESULTS
+
+    base_csv = RESULTS / "stage6_answers_qwen3_4b-instruct-2507-q4_K_M__rp11_dev.csv"
+    with base_csv.open(encoding="utf-8-sig") as fh:
+        before = {r["id"]: r for r in csv.DictReader(fh)}
+    qs = [q for q in json.loads(CONTEXTS.read_text(encoding="utf-8"))["questions"] if q["lang"] == "kk"]
+    qs = qs[:limit] if limit else qs
+    llm, cfg = ollama_client(LLM_MODEL, VARIANTS[VARIANT]["options"])
+    a = Assistant([], {}, None, llm)
+    llm(build_messages("Тест", "ru", qs[0]["chunks"]))  # прогрев
+    rows = []
+    for i, q in enumerate(qs, 1):
+        t = time.perf_counter()
+        ans, fix = a.generate(q["question"], "kk", q["chunks"])
+        dt = time.perf_counter() - t
+        b = before[q["id"]]["answer"]
+        rows.append({"id": q["id"], "question": q["question"], "answer_before": b,
+                     "ru_share_before": round(ru_share(b), 2), "answer_after": ans,
+                     "ru_share_after": round(ru_share(ans), 2), "translated": int(fix["translated"]),
+                     "seconds_after": round(dt, 1), "seconds_before": before[q["id"]]["seconds"]})
+        print(f"{i}/{len(qs)} {q['id']} {rows[-1]['ru_share_before']} → {rows[-1]['ru_share_after']}"
+              f"{' (перевод)' if fix['translated'] else ''} {dt:.1f} с")
+    n = len(rows)
+    bad = lambda key: sum(r[key] > RU_SHARE_MAX for r in rows)  # noqa: E731
+    summary = {"split": "dev", "lang": "kk", "n": n, "threshold": RU_SHARE_MAX, "llm": cfg,
+               "before": {"answers_with_russian": bad("ru_share_before"),
+                          "sec_per_answer": round(sum(float(r["seconds_before"]) for r in rows) / n, 1)},
+               "after": {"answers_with_russian": bad("ru_share_after"),
+                         "translated": sum(r["translated"] for r in rows),
+                         "sec_per_answer": round(sum(r["seconds_after"] for r in rows) / n, 1)},
+               "note": "до — ответы rp11 этапа 6 (те же фрагменты); после — правило KK_TAIL + автоперевод",
+               "hardware": "i5-12500H / 16GB / RTX 3050 Laptop 4GB", "date": time.strftime("%Y-%m-%d %H:%M")}
+    out = RESULTS / "stage8_kk_lang_dev.json"
+    out.write_text(json.dumps({**summary, "rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
+    with out.with_suffix(".csv").open("w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(f"\nОтветов с русскими словами (доля > {RU_SHARE_MAX}): было {summary['before']['answers_with_russian']}/{n}, "
+          f"стало {summary['after']['answers_with_russian']}/{n}; переведено {summary['after']['translated']}; "
+          f"время {summary['before']['sec_per_answer']} → {summary['after']['sec_per_answer']} с/ответ → {out.name}")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["ask", "check"])
+    ap.add_argument("step", choices=["ask", "check", "langcheck"])
     ap.add_argument("question", nargs="?")
     ap.add_argument("--lang", default="auto", choices=["auto", *LANGS])
+    ap.add_argument("--limit", type=int, help="langcheck: только первые N вопросов (быстрая проверка)")
     a = ap.parse_args()
     if a.step == "check":
         return check_cpu_search()
+    if a.step == "langcheck":
+        return langcheck(a.limit)
     if not a.question:
         raise SystemExit('Укажите вопрос: python -m src.assistant ask "..."')
     r = Assistant.load().ask(a.question, a.lang)

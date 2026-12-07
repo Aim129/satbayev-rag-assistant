@@ -26,6 +26,7 @@ python -m venv --system-site-packages .venv   # torch с CUDA берётся и�
 | Админ-панель (документы чата в kb/) | http://127.0.0.1:8000/admin при запущенном `src.chat_app` |
 | Один вопрос из консоли | `.venv\Scripts\python -m src.assistant ask "вопрос"` |
 | Сверка поиска на CPU с этапом 6 (dev) | `.venv\Scripts\python -m src.assistant check` |
+| Язык kk-ответов чата: до / после (dev) | `.venv\Scripts\python -m src.assistant langcheck` |
 | Тест конвейера на заглушках | `.venv\Scripts\python -m tests.test_assistant` |
 | Проверка скрипта на заглушках | `.venv\Scripts\python -m src.check_data --questions tests/fixtures/questions.csv --docs tests/fixtures/docs` |
 
