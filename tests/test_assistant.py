@@ -1,4 +1,4 @@
-"""Проверка конвейера этапа 8 на ЗАГЛУШКАХ (без моделей и Ollama): tests/fixtures/docs,
+"""Проверка конвейера и админ-панели этапа 8 на ЗАГЛУШКАХ (без моделей и Ollama): tests/fixtures/docs,
 поиск-заглушка и LLM-заглушка. В результаты не входит.
     .venv\\Scripts\\python -m tests.test_assistant
 """
@@ -56,6 +56,83 @@ def test_page_text():
     assert p["text"].startswith(("ТЕСТОВАЯ ЗАГЛУШКА", "ТЕСТІЛІК ЖАЛҒАН"))
     assert p["text"][p["mark"][0]:p["mark"][1]] == c["text"]  # подсвечивается ровно фрагмент
     assert a.page_text(doc, 0) is None and a.page_text("../../.env", 1) is None
+
+
+# ---------- админ-панель: база знаний во временной папке, индекс-заглушка ----------
+class StubIndex:
+    """ЗАГЛУШКА вместо DenseRetriever: «эмбеддинг» — хэш текста, считает, сколько фрагментов закодировано."""
+
+    def __init__(self, chunks):
+        self.chunks, self.encoded, self.saved = chunks, 0, 0
+        self.emb = self.encode_passages([c["text"] for c in chunks])
+        self.encoded = 0
+
+    def encode_passages(self, texts):
+        import numpy as np
+        self.encoded += len(texts)
+        return np.array([[hash(t) % 997, len(t)] for t in texts], dtype=np.float32)
+
+    def save_cache(self):
+        self.saved += 1
+        return None
+
+
+def test_admin_add_update_delete():
+    import shutil
+    import tempfile
+
+    import numpy as np
+
+    from src import knowledge_base as kbm
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        kb = kbm.init_kb(tmp / "kb", FIX)
+        docs = load_docs(kb)
+        chunks = chunk_fixed(docs, 500, 100)
+        idx = StubIndex(chunks)
+        a = Assistant(chunks, docs, None, None, index=idx, kb_dir=kb)
+        n0 = len(chunks)
+
+        # добавить: кодируются только фрагменты нового документа
+        text = "ЗАГЛУШКА новый документ. " * 40 + "\f" + "Вторая страница заглушки. " * 30
+        name, action, warn, backup = kbm.save_doc("C:\\fake\\new doc.txt", text.encode("cp1251"), kb)
+        assert (name, action, backup) == ("new doc.txt", "add", None) and warn == []
+        st = a.reindex()
+        assert st["encoded"] == a.doc_chunks()["new doc.txt"] and len(a.chunks) == n0 + st["encoded"]
+        full = StubIndex(chunk_fixed(load_docs(kb), 500, 100))
+        assert np.array_equal(idx.emb, full.emb)  # то же, что полный пересчёт
+        assert a.page_text("new doc.txt", 2)["text"].startswith("Вторая страница")
+
+        # обновить: старая версия в корзине
+        name, action, _, backup = kbm.save_doc("new doc.txt", ("ЗАГЛУШКА версия 2. " * 30).encode(), kb)
+        assert action == "update" and (tmp / "kb_trash" / backup).exists()
+        assert a.reindex()["encoded"] == a.doc_chunks()["new doc.txt"]
+
+        # удалить: ничего не кодируется, фрагменты документа исчезают
+        kbm.delete_doc("new doc.txt", kb)
+        assert a.reindex()["encoded"] == 0 and len(a.chunks) == n0 and "new doc.txt" not in a.doc_chunks()
+        assert a.page_text("new doc.txt", 1) is None
+
+        # ошибки
+        for bad, data in [("../x.txt", b"a" * 300), ("x.docx", b"a" * 300), ("a?.txt", b"a" * 300),
+                          ("short.txt", b"tiny")]:
+            try:
+                n = kbm.save_doc(bad, data, kb)[0]
+                assert bad == "../x.txt" and n == "x.txt"  # путь отбрасывается, остаётся имя
+                (kb / n).unlink()
+            except kbm.KBError:
+                pass
+        try:
+            kbm.delete_doc("../../.env", kb)
+            raise AssertionError("удалился файл вне kb/")
+        except kbm.KBError:
+            pass
+        assert [r["action"] for r in kbm.read_log(kb)] == []  # журнал пишет сервер, не save_doc
+        kbm.log("add", "x.txt", kb, chunks=1, encoded=1, seconds=0.1, backup=None)
+        assert kbm.read_log(kb)[0]["doc"] == "x.txt"
+    finally:
+        shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

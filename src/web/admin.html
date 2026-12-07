@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админ-панель — база знаний ассистента</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6ea; --accent:#0b5cad;
+          --ok:#1f7a3d; --ok-soft:#e9f6ee; --err:#a32020; --err-soft:#fdecec; --warn:#8a5a00; --warn-soft:#fff6e0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 20px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  header small { display:block; color:var(--muted); font-weight:normal; font-size:12px; }
+  a { color:var(--accent); }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .drop { border:2px dashed #c5ccd6; border-radius:10px; padding:22px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop.over { border-color:var(--accent); background:#f2f7fd; }
+  .hint { color:var(--muted); font-size:12px; margin-top:8px; }
+  .status { margin-top:12px; padding:10px 12px; border-radius:8px; display:none; white-space:pre-wrap; }
+  .status.ok { display:block; background:var(--ok-soft); color:var(--ok); }
+  .status.err { display:block; background:var(--err-soft); color:var(--err); }
+  .status.busy { display:block; background:#eef2f7; color:var(--text); }
+  .status .w { color:var(--warn); }
+  .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:10px; }
+  .toolbar input { flex:1; padding:7px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  .stats { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  td.num { text-align:right; white-space:nowrap; color:#374151; }
+  th.num { text-align:right; }
+  td.actions { white-space:nowrap; text-align:right; }
+  button { font:inherit; cursor:pointer; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 10px; margin-left:4px; }
+  .btn:hover { border-color:#b9c2cf; }
+  .btn.del { color:var(--err); }
+  .btn:disabled { opacity:.4; cursor:default; }
+  tr.flash td { background:#fffbe0; }
+  .log { font-size:13px; }
+  .log div { padding:4px 0; border-bottom:1px solid var(--line); }
+  .log .t { color:var(--muted); margin-right:8px; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:0 6px; border-radius:4px; margin-right:6px; }
+  .tag.add { background:var(--ok-soft); color:var(--ok); }
+  .tag.update { background:#e8f1fb; color:var(--accent); }
+  .tag.delete { background:var(--err-soft); color:var(--err); }
+  .login { max-width:360px; margin:80px auto; }
+  .login input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; margin:8px 0; }
+  .login button { padding:7px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Админ-панель: документы ассистента<small id="kb"></small></h1>
+  <a href="/">Открыть чат →</a>
+</header>
+
+<main id="app">
+  <section class="card">
+    <h2>Добавить или обновить документ</h2>
+    <div class="drop" id="drop">Перетащите файлы сюда или нажмите, чтобы выбрать<br>
+      <small>.txt (UTF-8, страницы разделены символом \f) или .pdf с текстовым слоем</small></div>
+    <input type="file" id="file" accept=".txt,.pdf" multiple hidden>
+    <div class="hint">Если документ с таким именем уже есть, он будет заменён (старая версия сохраняется в папке kb_trash/).
+      После загрузки ассистент сразу отвечает по новому тексту: эмбеддинги считаются только для изменившихся фрагментов.</div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Документы</h2>
+      <input id="filter" placeholder="Поиск по названию…">
+      <span class="stats" id="stats"></span>
+    </div>
+    <table>
+      <thead><tr><th>Документ</th><th class="num">Страниц</th><th class="num">Фрагментов</th>
+        <th class="num">Символов</th><th>Изменён</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Журнал изменений</h2>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+
+<input type="file" id="replace" accept=".txt,.pdf" hidden>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const title = n => n.replace(/\.txt$/, "");
+const ACT = {add: "добавлен", update: "обновлён", delete: "удалён"};
+let docs = [], busy = false, replaceName = null;
+
+function headers() {
+  const p = sessionStorage.getItem("adminPassword");
+  return p ? {"X-Admin-Password": p} : {};
+}
+
+async function api(method, url, body) {
+  const res = await fetch(url, {method, headers: headers(), body});
+  const data = await res.json().catch(() => ({error: res.statusText}));
+  if (res.status === 401) { showLogin(); throw new Error(data.error); }
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+function showLogin() {
+  $("app").innerHTML = `<div class="card login"><h2>Пароль администратора</h2>
+    <input type="password" id="pw" autofocus><button id="go">Войти</button>
+    <div class="hint">Пароль задаётся в файле .env (ADMIN_PASSWORD).</div></div>`;
+  const go = () => { sessionStorage.setItem("adminPassword", $("pw").value); location.reload(); };
+  $("go").onclick = go; $("pw").onkeydown = e => { if (e.key === "Enter") go(); };
+}
+
+function status(kind, html) { const s = $("status"); s.className = "status " + kind; s.innerHTML = html; }
+
+async function load(flash) {
+  const d = await api("GET", "/api/admin/docs");
+  docs = d.docs;
+  $("kb").textContent = `Папка базы знаний: ${d.kb}`;
+  $("stats").textContent = `${docs.length} документов · ${d.n_chunks} фрагментов`;
+  renderRows(flash);
+  $("log").innerHTML = d.log.length ? d.log.map(r => `<div><span class="t">${esc(r.time)}</span>
+      <span class="tag ${r.action}">${ACT[r.action] || r.action}</span>${esc(title(r.doc))}
+      <span class="t">${r.action === "delete" ? "" : `— фрагментов ${r.chunks}, `}пересчитано ${r.encoded} за ${r.seconds} с</span></div>`).join("")
+    : `<div class="t">Изменений пока не было.</div>`;
+}
+
+function renderRows(flash) {
+  const f = $("filter").value.trim().toLowerCase();
+  $("rows").innerHTML = docs.filter(d => d.name.toLowerCase().includes(f)).map(d => `
+    <tr data-name="${esc(d.name)}"${d.name === flash ? ' class="flash"' : ""}>
+      <td>${esc(title(d.name))}</td><td class="num">${d.pages}</td><td class="num">${d.chunks}</td>
+      <td class="num">${d.chars.toLocaleString("ru")}</td><td style="white-space:nowrap">${esc(d.modified)}</td>
+      <td class="actions"><button class="btn" data-act="replace">Обновить</button>
+        <button class="btn del" data-act="delete" ${docs.length <= 1 ? "disabled" : ""}>Удалить</button></td>
+    </tr>`).join("");
+}
+
+function result(r) {
+  const what = {add: "Добавлен", update: "Обновлён", delete: "Удалён"}[r.action];
+  let html = `${what}: <b>${esc(title(r.doc))}</b>. В базе ${r.docs} документов, ${r.chunks} фрагментов; ` +
+             `новых эмбеддингов: ${r.encoded} за ${r.seconds} с.`;
+  if (r.backup) html += `\nПрежняя версия: kb_trash/${esc(r.backup)}`;
+  for (const w of r.warnings || []) html += `\n<span class="w">⚠ ${esc(w)}</span>`;
+  return html;
+}
+
+async function upload(files, nameOverride) {
+  if (busy || !files.length) return;
+  busy = true;
+  const done = [];
+  try {
+    for (const file of files) {
+      const name = nameOverride ? nameOverride.replace(/\.txt$/, file.name.toLowerCase().endsWith(".pdf") ? ".pdf" : ".txt") : file.name;
+      status("busy", `Загрузка и индексация: ${esc(name)}… (на CPU длинный документ может занять минуту)`);
+      try {
+        const r = await api("PUT", `/api/admin/docs?name=${encodeURIComponent(name)}`, file);
+        done.push(result(r)); await load(r.doc);
+      } catch (e) { done.push(`<span style="color:var(--err)">${esc(name)}: ${esc(e.message)}</span>`); }
+    }
+    const err = done.some(x => x.includes("var(--err)"));
+    status(err ? "err" : "ok", done.join("\n\n"));
+  } finally { busy = false; }
+}
+
+async function remove(name) {
+  if (busy || !confirm(`Удалить «${title(name)}» из базы знаний?\nФайл будет перенесён в kb_trash/, ассистент перестанет его использовать.`)) return;
+  busy = true;
+  status("busy", `Удаление: ${esc(title(name))}…`);
+  try { const r = await api("DELETE", `/api/admin/docs?name=${encodeURIComponent(name)}`); status("ok", result(r)); await load(); }
+  catch (e) { status("err", esc(e.message)); }
+  finally { busy = false; }
+}
+
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => { upload([...e.target.files]); e.target.value = ""; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); upload([...e.dataTransfer.files]); };
+$("replace").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) upload([f], replaceName); };
+$("filter").oninput = () => renderRows();
+$("rows").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const name = b.closest("tr").dataset.name;
+  if (b.dataset.act === "delete") remove(name);
+  else { replaceName = name; $("replace").click(); }
+};
+load().catch(e => status("err", esc(e.message)));
+</script>
+</body>
+</html>

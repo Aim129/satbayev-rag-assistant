@@ -53,19 +53,23 @@ class Assistant:
     """search(question, k) -> [индексы фрагментов]; llm(messages) -> текст.
     Части передаются снаружи — так конвейер можно проверить на заглушках (tests/)."""
 
-    def __init__(self, chunks, docs, search, llm, k=TOP_K, config=None):
+    def __init__(self, chunks, docs, search, llm, k=TOP_K, config=None, index=None, kb_dir=None):
         self.chunks, self.docs, self.search, self.llm, self.k = chunks, docs, search, llm, k
         self.config = config or {}
+        # для админ-панели: index — объект с emb, chunks, encode_passages(), save_cache() (DenseRetriever)
+        self.index, self.kb_dir, self._last_cache = index, kb_dir, None
 
     @classmethod
-    def load(cls, llm_model=LLM_MODEL, embed_device="cpu"):
-        """Настоящая конфигурация: BGE-M3 + Ollama."""
+    def load(cls, llm_model=LLM_MODEL, embed_device="cpu", kb_dir=None):
+        """Настоящая конфигурация: BGE-M3 + Ollama. kb_dir — папка документов
+        (чат: kb/, см. src/knowledge_base.py; по умолчанию docs/ — как в экспериментах)."""
         import torch
 
-        from src.chunking import chunk_fixed, load_docs
+        from src.chunking import ROOT, chunk_fixed, load_docs
         from src.retrievers import DenseRetriever
 
-        docs = load_docs()
+        kb_dir = kb_dir or ROOT / "docs"
+        docs = load_docs(kb_dir)
         chunks = chunk_fixed(docs, CHUNK_SIZE, CHUNK_OVERLAP)
         gpu = torch.cuda.is_available()
         # эмбеддинги фрагментов: из cache/ или (первый запуск) считаются на GPU в fp16, как на этапе 3
@@ -76,8 +80,49 @@ class Assistant:
         llm, llm_cfg = ollama_client(llm_model, VARIANTS[VARIANT]["options"])
         config = {"chunks": f"fixed {CHUNK_SIZE}/{CHUNK_OVERLAP}", "n_chunks": len(chunks),
                   "embedding": f"{EMBED_MODEL} (запрос на {embed_device if gpu else 'cpu'})",
-                  "top_k": TOP_K, "llm": llm_model, "variant": VARIANT, "llm_options": llm_cfg["options"]}
-        return cls(chunks, docs, r.search, llm, TOP_K, config)
+                  "top_k": TOP_K, "llm": llm_model, "variant": VARIANT, "llm_options": llm_cfg["options"],
+                  "kb": kb_dir.name}
+        return cls(chunks, docs, r.search, llm, TOP_K, config, index=r, kb_dir=kb_dir)
+
+    def reindex(self):
+        """После изменения kb/: заново режем документы на фрагменты, но эмбеддинги считаем только
+        для новых фрагментов — у неизменённых документов фрагменты те же и берутся из старого индекса.
+        Результат: тот же индекс, что дал бы полный пересчёт с нуля."""
+        import numpy as np
+
+        from src.chunking import chunk_fixed, load_docs
+
+        t = time.perf_counter()
+        idx = self.index
+        docs = load_docs(self.kb_dir)
+        chunks = chunk_fixed(docs, CHUNK_SIZE, CHUNK_OVERLAP)
+        key = lambda c: (c["doc"], c["start"], c["end"], c["text"])  # noqa: E731
+        old = {key(c): i for i, c in enumerate(idx.chunks)}
+        rows = [old.get(key(c)) for c in chunks]
+        keep = [j for j, r in enumerate(rows) if r is not None]
+        new = [j for j, r in enumerate(rows) if r is None]
+        emb = np.empty((len(chunks), idx.emb.shape[1]), dtype=np.float32)
+        emb[keep] = idx.emb[[rows[j] for j in keep]]
+        if new:
+            emb[new] = idx.encode_passages([chunks[j]["text"] for j in new])
+        idx.emb, idx.chunks = emb, chunks
+        self.docs, self.chunks = docs, chunks
+        self.config["n_chunks"] = len(chunks)
+        # кэш, чтобы следующий запуск не пересчитывал; предыдущий кэш этой сессии больше не нужен
+        path = idx.save_cache()
+        if self._last_cache and self._last_cache != path:
+            for p in (self._last_cache, self._last_cache.with_suffix(".json")):
+                p.unlink(missing_ok=True)
+        self._last_cache = path
+        return {"docs": len(docs), "chunks": len(chunks), "encoded": len(new),
+                "removed": len(idx_old_unused(rows, len(old))), "seconds": round(time.perf_counter() - t, 1)}
+
+    def doc_chunks(self):
+        """Сколько фрагментов у каждого документа — для админ-панели."""
+        n = {}
+        for c in self.chunks:
+            n[c["doc"]] = n.get(c["doc"], 0) + 1
+        return n
 
     def warmup(self):
         """Первый вызов загружает LLM в память (~несколько секунд)."""
@@ -125,6 +170,12 @@ class Assistant:
             mark = [max(start, ps) - ps, min(end, pe) - ps]
         return {"doc": doc, "title": doc_title(doc), "page": page, "pages": len(starts),
                 "text": text[ps:pe], "mark": mark}
+
+
+def idx_old_unused(rows, n_old):
+    """Номера старых фрагментов, которых нет в новом индексе (удалённые или изменённые)."""
+    used = {r for r in rows if r is not None}
+    return [i for i in range(n_old) if i not in used]
 
 
 def check_cpu_search():

@@ -31,11 +31,13 @@ data/        questions.csv; evidence_manual.json (ручные цитаты)
 src/         check_env, check_data, import_from_diplom, chunking, retrievers, evaluate,
              run_baseline, run_chunking, run_embeddings, run_search, run_rerank,
              generation, summarize_llm, annotate,
-             assistant (конвейер этапа 8), chat_app + web/chat.html (чат в браузере)
+             assistant (конвейер этапа 8), chat_app + web/chat.html (чат в браузере),
+             knowledge_base + web/admin.html (админ-панель)
 results/     stageN_*_dev.json (конфигурация, метрики, топ-5 по каждому вопросу), summary.md,
              stage6_contexts_dev.json, stage6_answers_<модель>_dev.csv/.json
 tests/fixtures/  заглушки для проверки check_data
 cache/       эмбеддинги фрагментов (в .gitignore)
+kb/, kb_trash/  база знаний чата (копия docs/, меняется админ-панелью) и корзина с журналом (в .gitignore)
 ```
 
 ## Данные
@@ -66,7 +68,7 @@ cache/       эмбеддинги фрагментов (в .gitignore)
   - Скрипты: `src/run_final.py` (test: `retrieval` → `answers` → `summary`; повтор шага запрещён без `--force`) и `src/run_ablation.py` (dev: без перекрытия 500/0, e5-base вместо BGE-M3, без поиска `rp11_norag`, без правила отказа `rp11_norefusal`; без repeat_penalty — уже есть из 6б).
 - [ ] **8. Продукт**: чат с источниками и админ-панель (добавить / обновить / удалить документ).
   - [~] Чат: `src/assistant.py` (вопрос → итоговый поиск → qwen3 rp11 с промптом `SYSTEM` → источники: документ, страница, текст), `src/chat_app.py` (stdlib http.server, только 127.0.0.1:8000, без новых библиотек). BGE-M3 считает эмбеддинги фрагментов на GPU (или берёт из `cache/`), затем переносится на CPU — видеопамять остаётся для LLM. `python -m src.assistant check` — сверка поиска на CPU с `stage6_contexts_dev.json`. Проверено только на заглушках (`python -m tests.test_assistant`); на ноутбуке ещё не запускали.
-  - [ ] Админ-панель.
+  - [~] Админ-панель (`/admin`, `src/knowledge_base.py`, `src/web/admin.html`): список документов, добавить / обновить (.txt с \f или .pdf с текстовым слоем — нужен PyMuPDF) / удалить. Чат работает с **kb/** (при первом запуске — копия docs/); docs/ — данные экспериментов, админка их не трогает. После изменения фрагменты режутся заново, эмбеддинги считаются только для новых фрагментов (на CPU), результат равен полному пересчёту, кэш сохраняется. Удалённые и старые версии — в kb_trash/, журнал — kb_trash/changes.jsonl. Пароль — `ADMIN_PASSWORD` в .env (пусто — без пароля, сервер всё равно только на 127.0.0.1). Проверено на заглушках; на ноутбуке не запускали.
 
 ## Наблюдения для диплома
 - Главная трудность — межъязыковой поиск: 93% текста русские, почти все kk/en вопросы межъязыковые. BGE-M3 выравнивает языки (cross 0.15 → 0.51).
