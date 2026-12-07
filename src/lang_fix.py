@@ -236,13 +236,23 @@ class MTTranslator:
     Работает на CPU, чтобы видеопамять оставалась для qwen3. Переводит по предложениям,
     ссылки [n] не переводятся, а ставятся обратно."""
 
-    def __init__(self, model_id="issai/tilmash", device="cpu", num_beams=4, local_files_only=False):
+    def __init__(self, model_id="issai/tilmash", device="cpu", num_beams=4, local_files_only=False,
+                 int8=False, threads=None, protect=True):
+        """int8=True — динамическое квантование Linear-слоёв в int8 (CPU), вместе с num_beams=1
+        перевод ответа ускоряется примерно в 3.5 раза (замер на ноутбуке: 13 с → 3.5 с, 3 предложения).
+        threads — потоков CPU (на i5-12500H быстрее всего 6)."""
         import torch
         from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
         kw = {"local_files_only": local_files_only}
+        if threads:
+            torch.set_num_threads(threads)
         self.tok = AutoTokenizer.from_pretrained(model_id, src_lang="rus_Cyrl", **kw)
         self.model = AutoModelForSeq2SeqLM.from_pretrained(model_id, **kw).to(device).eval()
-        self.device, self.num_beams, self.torch = device, num_beams, torch
+        if int8:
+            self.model = torch.ao.quantization.quantize_dynamic(self.model, {torch.nn.Linear}, dtype=torch.qint8)
+        self.device, self.num_beams, self.torch, self.protect = device, num_beams, torch, protect
+        self.settings = {"num_beams": num_beams, "int8": int8, "threads": threads or torch.get_num_threads(),
+                         "protect": protect}
         self.kk_id = self.tok.convert_tokens_to_ids("kaz_Cyrl")
         self.model_id = model_id
 
@@ -257,8 +267,57 @@ class MTTranslator:
 
     def __call__(self, ru):
         pairs = split_sentences(ru)
-        kk = self.translate_sentences([b for b, _ in pairs])
+        prepared = [mt_prepare(b) for b, _ in pairs] if self.protect else [(b, {}) for b, _ in pairs]
+        kk = self.translate_sentences([b for b, _ in prepared])
+        kk = [mt_restore(t, m) for t, (_, m) in zip(kk, prepared)]
         return join_sentences(list(zip(kk, [c for _, c in pairs])))
+
+
+# --- подготовка текста для переводчика (замер на Tilmash, 08.12): ---
+# 1) тире «—», «–» переводчик выбрасывает (даты «04.05.2026 — 23.05.2026» склеивались) → обычный дефис;
+# 2) латинские слова (Add/Drop → «Қосу/құсу», Withdrawal → «Қалпына келтіру», Minor → «кіші бағдарлама»)
+#    и сокращения (ИУП → «IEP») переводятся неверно → заменяем на метки XA1, XB2… (переводчик их не трогает),
+#    после перевода возвращаем: латиница — как была, сокращения — казахские из словаря (ИУП → ЖОЖ);
+# 3) «дисциплина» переводчик иногда понимает как поведение («тәртіп») → «предмет» (кроме «нарушение … дисциплины»).
+ABBR_KK = {"ИУП": "ЖОЖ", "ЕНТ": "ҰБТ", "ГОГ": "МБГ", "ОВПО": "ЖЖОКБҰ", "СРО": "БӨЖ", "СРОП": "БОӨЖ",
+           "ВУЗ": "ЖОО", "РУП": "ЖОЖ"}
+PROTECT = re.compile(r"\b[A-Za-z][A-Za-z0-9]*(?:[/&+.-][A-Za-z0-9]+)*\b"
+                     r"|\b(?:" + "|".join(sorted(ABBR_KK, key=len, reverse=True)) + r")(?:ы|ов|а|у|ом|е|ам|ах)?\b")
+DISC = {"дисциплина": "предмет", "дисциплины": "предметы", "дисциплине": "предмету", "дисциплину": "предмет",
+        "дисциплиной": "предметом", "дисциплин": "предметов", "дисциплинам": "предметам",
+        "дисциплинами": "предметами", "дисциплинах": "предметах"}
+
+
+def mt_prepare(ru):
+    """Текст для переводчика и словарь меток {метка: что вернуть после перевода}."""
+    marks = {}
+
+    def keep(m):  # диапазоны дат и чисел («04.05.2026 — 23.05.2026», «3 × 15») — под метку целиком
+        key = f"X{chr(65 + len(marks) % 26)}{len(marks) + 1}"
+        marks[key] = m.group(0)
+        return key
+    num = r"\d(?:[\d.,:]*\d)?"
+    ru = re.sub(num + r"\s*[—–×-]\s*" + num, keep, ru)
+    ru = re.sub(r"\s*[—–]\s*", " - ", ru)
+    def disc(m):
+        prep, cap, rest = m.group(1) or "", m.group(2), m.group(3).lower()
+        w = "предмета" if rest == "исциплины" and prep else DISC.get("д" + rest, "д" + rest)
+        return prep + (w.capitalize() if cap == "Д" else w)
+    ru = re.sub(r"(?<![Нн]арушени[ея] )(?<![Нн]арушени[ея] учебной )"
+                r"(\b(?:с|от|для|из|без|до|у|после|вместо)\s+)?\b([Дд])(исциплин\w*)\b", disc, ru)
+    def mark(m):
+        w = m.group(0)
+        base = re.sub(r"(ы|ов|а|у|ом|е|ам|ах)$", "", w) if w[:1].isupper() and not w[:1].isascii() else w
+        key = f"X{chr(65 + len(marks) % 26)}{len(marks) + 1}"
+        marks[key] = ABBR_KK.get(base.upper(), w) if not w[:1].isascii() else w
+        return key
+    return PROTECT.sub(mark, ru), marks
+
+
+def mt_restore(kk, marks):
+    for key, val in reversed(list(marks.items())):   # метка может стоять внутри другой метки
+        kk = re.sub(re.escape(key) + r"(?!\d)", val, kk, flags=re.I)
+    return re.sub(r"(?<=\S) {2,}(?=\S)", " — ", kk)   # выброшенное тире оставляет двойной пробел
 
 
 # ---------- Казахский ответ в чате: одна функция для чата и для замера (src/kk_lang_exp.py) ----------
@@ -313,7 +372,10 @@ def kk_answer(llm, translator, question, chunks, k=5):
     tail = ""
     if REFUSAL["ru"] in draft:                  # «ответ + отказ» (слабость qwen3) — фразу отказа сохраняем
         draft, tail = draft.replace(REFUSAL["ru"], "").strip(), " " + REFUSAL["kk"]
-    if kk_share(draft) >= 0.25 and ru_share(draft) <= RU_SHARE_MAX:   # черновик уже казахский — не переводим
+    # черновик уже казахский (вопрос был казахский) — не переводим. Русские черновики dev: ru_share 0.20–0.60,
+    # казахские — 0.00; у казахских слов часто нет особых букв («Емтихан сессиясы басталады»), поэтому
+    # решаем по доле русских слов, а не по казахским буквам
+    if ru_share(draft) <= RU_SHARE_MAX:
         kk, info["translated"] = draft, False
     else:
         kk = translator(draft)

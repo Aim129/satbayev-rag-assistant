@@ -14,6 +14,10 @@
     pivot_mt    как в чате (lang_fix.kk_answer): русский черновик qwen3 → переводчик issai/tilmash на CPU
                 (по предложениям, ссылки [n] не переводятся) → проверка; при расхождении чисел/ссылок —
                 запасной путь pr5 + точечная правка; оставшиеся русские термины — точечная правка
+                (переводчик: 4 луча, fp32 — эталон качества)
+    pivot_mt_fast  то же, но переводчик быстрее: 1 луч (greedy) + int8, 6 потоков CPU
+    pivot_mt_protect  pivot_mt_fast + подготовка текста для переводчика (lang_fix.mt_prepare): тире → дефис,
+                латиница и сокращения под метками (ИУП → ЖОЖ), «дисциплина» → «предмет»
 
 Запуск (из корня проекта, Ollama запущена):
     .venv\\Scripts\\python -m src.kk_lang_exp run --variant gloss
@@ -29,7 +33,7 @@ from src.assistant import LLM_MODEL, VARIANT, cited_numbers, is_refusal
 from src.generation import CONTEXTS, REFUSAL, RESULTS, VARIANTS, build_messages, ollama_client
 from src import lang_fix as lf
 
-VARIANT_NAMES = ["base", "pr5", "gloss", "postedit", "pivot_llm", "pivot_mt"]
+VARIANT_NAMES = ["base", "pr5", "gloss", "postedit", "pivot_llm", "pivot_mt", "pivot_mt_fast", "pivot_mt_protect"]
 DRAFTS = RESULTS / "stage8_kk_lang_ru_drafts_dev.json"   # русские черновики (общие для pivot_*)
 
 
@@ -79,7 +83,13 @@ def run(variant, limit=None):
     llm, cfg = ollama_client(LLM_MODEL, VARIANTS[VARIANT]["options"])
     llm(build_messages("Тест", "ru", qs[0]["chunks"]))  # прогрев
     cache = json.loads(DRAFTS.read_text(encoding="utf-8")) if DRAFTS.exists() else {}
-    mt = lf.MTTranslator(local_files_only=True) if variant == "pivot_mt" else None
+    mt = None
+    if variant == "pivot_mt":
+        mt = lf.MTTranslator(local_files_only=True, protect=False)
+    elif variant == "pivot_mt_fast":
+        mt = lf.MTTranslator(local_files_only=True, num_beams=1, int8=True, threads=6, protect=False)
+    elif variant == "pivot_mt_protect":
+        mt = lf.MTTranslator(local_files_only=True, num_beams=1, int8=True, threads=6, protect=True)
     rows = []
     for i, q in enumerate(qs, 1):
         t = time.perf_counter()
@@ -93,7 +103,7 @@ def run(variant, limit=None):
                 info["before_postedit"] = ans
                 if info["postedit_ok"]:
                     ans = ed
-        elif variant == "pivot_mt":         # ровно то, что делает чат (lang_fix.kk_answer)
+        elif variant.startswith("pivot_mt"):         # ровно то, что делает чат (lang_fix.kk_answer)
             ans, info = lf.kk_answer(llm, mt, q["question"], q["chunks"])
             draft = info.pop("draft_ru", None)
         else:
@@ -116,7 +126,7 @@ def run(variant, limit=None):
               f" {dt:.1f} с {info.get('check', '')}")
     DRAFTS.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
     cfg_out = {"variant": variant, "split": "dev", "lang": "kk", "n": len(rows), "llm": cfg,
-               "translator": mt.model_id + " (CPU)" if mt else ("qwen3 (тот же)" if variant != "pr5" else None),
+               "translator": f"{mt.model_id} (CPU, {mt.settings})" if mt else ("qwen3 (тот же)" if variant != "pr5" else None),
                "glossary": str(lf.GLOSSARY_PATH.name) if variant != "pr5" else None,
                "hardware": "i5-12500H / 16GB / RTX 3050 Laptop 4GB", "date": time.strftime("%Y-%m-%d %H:%M")}
     out = RESULTS / f"stage8_kk_lang_{variant}_dev.json"

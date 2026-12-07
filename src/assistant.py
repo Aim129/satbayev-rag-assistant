@@ -96,7 +96,9 @@ class Assistant:
         Нет модели — казахские ответы идут запасным путём (lang_fix.direct_kk), чат работает."""
         from src.lang_fix import MTTranslator
         try:
-            self.translator = MTTranslator(model_id, local_files_only=True)
+            # выбранный на dev вариант pivot_mt_protect: жадный перевод, int8, 6 потоков, защита терминов
+            self.translator = MTTranslator(model_id, local_files_only=True, num_beams=1, int8=True,
+                                           threads=6, protect=True)
         except Exception as e:  # noqa: BLE001
             print(f"Переводчик {model_id} не загружен ({type(e).__name__}): kk-ответы без него")
             self.translator = None
