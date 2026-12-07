@@ -60,6 +60,20 @@ class DenseRetriever:
             np.save(path, self.emb)
             path.with_suffix(".json").write_text(json.dumps({"seconds": self.index_seconds}))
 
+    def encode_passages(self, texts, batch_size=8):
+        """Эмбеддинги новых фрагментов (этап 8: добавление документа в базу знаний)."""
+        return self.model.encode([self.p_prefix + t for t in texts], batch_size=batch_size,
+                                 normalize_embeddings=True, show_progress_bar=False,
+                                 convert_to_numpy=True).astype(np.float32)
+
+    def save_cache(self):
+        """Сохранить текущие эмбеддинги под ключом текущего списка фрагментов."""
+        path = CACHE / f"emb_{self.model_name.replace('/', '_')}_{_key(self.model_name, self.chunks)}.npy"
+        CACHE.mkdir(exist_ok=True)
+        np.save(path, self.emb)
+        path.with_suffix(".json").write_text(json.dumps({"seconds": self.index_seconds}))
+        return path
+
     def search(self, question, k=5):
         q = self.model.encode([self.q_prefix + question], normalize_embeddings=True,
                               convert_to_numpy=True)[0].astype(np.float32)

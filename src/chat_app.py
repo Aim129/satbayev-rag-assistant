@@ -9,21 +9,32 @@ API:
     POST /api/ask   {"question": "...", "lang": "auto|kk|ru|en"} → ответ и 5 фрагментов
     GET  /api/page?doc=<файл>&page=<N>[&start=&end=]           → текст страницы и что подсветить
     GET  /api/info                                               → конфигурация
+Админ-панель (http://127.0.0.1:8000/admin), документы базы знаний kb/ (см. src/knowledge_base.py):
+    GET    /api/admin/docs              → список документов и журнал изменений
+    PUT    /api/admin/docs?name=<файл>  → добавить или заменить (тело запроса — файл .txt или .pdf)
+    DELETE /api/admin/docs?name=<файл>  → удалить (файл переносится в kb_trash/)
+    Пароль — ADMIN_PASSWORD в .env (заголовок X-Admin-Password); пусто — без пароля.
 """
 import argparse
+import hmac
 import json
+import os
 import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-HTML = Path(__file__).resolve().parent / "web" / "chat.html"
+from src import knowledge_base as kbm
+
+WEB = Path(__file__).resolve().parent / "web"
+HTML, ADMIN_HTML = WEB / "chat.html", WEB / "admin.html"
 MAX_QUESTION = 1000
 
 
-def make_handler(assistant):
-    lock = threading.Lock()  # модели обрабатывают по одному вопросу за раз
+def make_handler(assistant, admin_password=""):
+    lock = threading.Lock()  # модели и индекс — по одному запросу за раз (вопрос или изменение базы)
+    kb = assistant.kb_dir
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, body, ctype="application/json; charset=utf-8"):
@@ -40,6 +51,15 @@ def make_handler(assistant):
                 return self._send(200, HTML.read_bytes(), "text/html; charset=utf-8")
             if url.path == "/api/info":
                 return self._send(200, assistant.config)
+            if url.path == "/admin":
+                return self._send(200, ADMIN_HTML.read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/api/admin/docs":
+                if not self._admin_ok():
+                    return self._send(401, {"error": "Нужен пароль администратора"})
+                n = assistant.doc_chunks()
+                docs = [{**d, "chunks": n.get(d["name"], 0)} for d in kbm.list_docs(kb)]
+                return self._send(200, {"docs": docs, "log": kbm.read_log(kb), "kb": str(kb),
+                                        "n_chunks": len(assistant.chunks)})
             if url.path == "/api/page":
                 q = parse_qs(url.query)
                 try:
@@ -72,15 +92,53 @@ def make_handler(assistant):
             print(f"[{res['lang']}] {question[:60]!r} → поиск {res['search_ms']} мс, ответ {res['llm_s']} с")
             self._send(200, res)
 
+        # ---------- админ-панель ----------
+        def _admin_ok(self):
+            if not admin_password:
+                return True
+            return hmac.compare_digest(self.headers.get("X-Admin-Password", ""), admin_password)
+
+        def _admin_change(self, method):
+            url = urlparse(self.path)
+            if url.path != "/api/admin/docs":
+                return self._send(404, {"error": "Не найдено"})
+            if not self._admin_ok():
+                return self._send(401, {"error": "Нужен пароль администратора"})
+            name = parse_qs(url.query).get("name", [""])[0]
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                data = self.rfile.read(n) if n else b""
+                with lock:
+                    if method == "PUT":
+                        name, action, warnings, backup = kbm.save_doc(name, data, kb)
+                    else:
+                        action, warnings, backup = "delete", [], kbm.delete_doc(name, kb)
+                    stats = assistant.reindex()  # эмбеддинги — только для новых фрагментов
+                    kbm.log(action, name, kb, chunks=assistant.doc_chunks().get(name, 0),
+                            encoded=stats["encoded"], seconds=stats["seconds"], backup=backup)
+            except kbm.KBError as e:
+                return self._send(400, {"error": str(e)})
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                return self._send(500, {"error": f"{type(e).__name__}: {e}"})
+            print(f"[admin] {action} {name}: новых фрагментов {stats['encoded']}, {stats['seconds']} с")
+            self._send(200, {"doc": name, "action": action, "warnings": warnings, "backup": backup, **stats})
+
+        def do_PUT(self):  # noqa: N802
+            self._admin_change("PUT")
+
+        def do_DELETE(self):  # noqa: N802
+            self._admin_change("DELETE")
+
         def log_message(self, fmt, *args):  # без строки в консоли на каждый запрос
             pass
 
     return Handler
 
 
-def serve(assistant, host="127.0.0.1", port=8000):
-    httpd = ThreadingHTTPServer((host, port), make_handler(assistant))
-    print(f"Чат: http://{host}:{port}  (Ctrl+C — остановить)")
+def serve(assistant, host="127.0.0.1", port=8000, admin_password=""):
+    httpd = ThreadingHTTPServer((host, port), make_handler(assistant, admin_password))
+    print(f"Чат: http://{host}:{port}   админ-панель: http://{host}:{port}/admin  (Ctrl+C — остановить)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -96,15 +154,22 @@ def main():
                     help="где кодировать вопрос (cuda — только если LLM помещается рядом)")
     a = ap.parse_args()
 
+    from dotenv import load_dotenv
+
     from src.assistant import Assistant
-    print("Загрузка BGE-M3 и фрагментов...")
-    assistant = Assistant.load(embed_device=a.embed_device)
+    load_dotenv(kbm.ROOT / ".env")
+    kb = kbm.init_kb()  # первый запуск: kb/ = копия docs/
+    print(f"Загрузка BGE-M3 и фрагментов ({kb})...")
+    assistant = Assistant.load(embed_device=a.embed_device, kb_dir=kb)
     print("Прогрев LLM...")
     try:
         assistant.warmup()
     except Exception as e:  # noqa: BLE001
         print(f"LLM не отвечает ({e}). Проверьте, что Ollama запущена: ollama list")
-    serve(assistant, port=a.port)
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    if not password:
+        print("ADMIN_PASSWORD в .env не задан — админ-панель без пароля (доступна только с этого компьютера)")
+    serve(assistant, port=a.port, admin_password=password)
 
 
 if __name__ == "__main__":
