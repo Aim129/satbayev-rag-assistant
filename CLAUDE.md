@@ -30,7 +30,8 @@ docs/        51 документ .txt (UTF-8), страницы разделен
 data/        questions.csv; evidence_manual.json (ручные цитаты)
 src/         check_env, check_data, import_from_diplom, chunking, retrievers, evaluate,
              run_baseline, run_chunking, run_embeddings, run_search, run_rerank,
-             generation, summarize_llm, annotate
+             generation, summarize_llm, annotate,
+             assistant (конвейер этапа 8), chat_app + web/chat.html (чат в браузере)
 results/     stageN_*_dev.json (конфигурация, метрики, топ-5 по каждому вопросу), summary.md,
              stage6_contexts_dev.json, stage6_answers_<модель>_dev.csv/.json
 tests/fixtures/  заглушки для проверки check_data
@@ -63,6 +64,8 @@ cache/       эмбеддинги фрагментов (в .gitignore)
   - **Итоговая генерация**: qwen3:4b-instruct-2507-q4_K_M, промпт `SYSTEM`, temperature 0, repeat_penalty 1.1, max 512, num_ctx 4096 (`--variant rp11`).
 - [ ] **7. Финал**: один прогон на test для финального варианта; затем ablation (убираем по одной части) — только на dev.
 - [ ] **8. Продукт**: чат с источниками и админ-панель (добавить / обновить / удалить документ).
+  - [~] Чат: `src/assistant.py` (вопрос → итоговый поиск → qwen3 rp11 с промптом `SYSTEM` → источники: документ, страница, текст), `src/chat_app.py` (stdlib http.server, только 127.0.0.1:8000, без новых библиотек). BGE-M3 считает эмбеддинги фрагментов на GPU (или берёт из `cache/`), затем переносится на CPU — видеопамять остаётся для LLM. `python -m src.assistant check` — сверка поиска на CPU с `stage6_contexts_dev.json`. Проверено только на заглушках (`python -m tests.test_assistant`); на ноутбуке ещё не запускали.
+  - [ ] Админ-панель.
 
 ## Наблюдения для диплома
 - Главная трудность — межъязыковой поиск: 93% текста русские, почти все kk/en вопросы межъязыковые. BGE-M3 выравнивает языки (cross 0.15 → 0.51).

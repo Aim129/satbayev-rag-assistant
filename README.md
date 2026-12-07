@@ -22,6 +22,10 @@ python -m venv --system-site-packages .venv   # torch с CUDA берётся и�
 | Проверка окружения и GPU | `.venv\Scripts\python -m src.check_env` |
 | Проверка данных | `.venv\Scripts\python -m src.check_data` |
 | Этап 1: baseline (dev) | `.venv\Scripts\python -m src.run_baseline` |
+| Чат в браузере (этап 8, Ollama запущена) | `.venv\Scripts\python -m src.chat_app` → http://127.0.0.1:8000 |
+| Один вопрос из консоли | `.venv\Scripts\python -m src.assistant ask "вопрос"` |
+| Сверка поиска на CPU с этапом 6 (dev) | `.venv\Scripts\python -m src.assistant check` |
+| Тест конвейера на заглушках | `.venv\Scripts\python -m tests.test_assistant` |
 | Проверка скрипта на заглушках | `.venv\Scripts\python -m src.check_data --questions tests/fixtures/questions.csv --docs tests/fixtures/docs` |
 
 ## Данные (перенесены из ../diplom: `python -m src.import_from_diplom`)
