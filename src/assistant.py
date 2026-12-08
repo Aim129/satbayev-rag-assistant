@@ -12,6 +12,8 @@
 Команды (из корня проекта, Ollama должна быть запущена):
     .venv\\Scripts\\python -m src.assistant ask "Сколько кредитов нужно для перевода на 2 курс?"
     .venv\\Scripts\\python -m src.assistant check   # совпадает ли поиск на CPU с результатами этапа 6 (dev)
+Отличие чата от экспериментов: казахские ответы (src/lang_fix.kk_answer) — qwen3 пишет по-русски,
+переводчик issai/tilmash переводит, числа / ссылки / термины проверяются; замер — src/kk_lang_exp.py.
 Чат в браузере — src/chat_app.py.
 """
 import argparse
@@ -21,10 +23,12 @@ import time
 from bisect import bisect_right
 
 from src.generation import REFUSAL, VARIANTS, build_messages, detect_lang, ollama_client
+from src.lang_fix import kk_answer
 
 EMBED_MODEL = "BAAI/bge-m3"
 LLM_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 VARIANT = "rp11"
+TRANSLATOR = "issai/tilmash"
 CHUNK_SIZE, CHUNK_OVERLAP, TOP_K = 500, 100, 5
 LANGS = ("kk", "ru", "en")
 
@@ -58,6 +62,7 @@ class Assistant:
         self.config = config or {}
         # для админ-панели: index — объект с emb, chunks, encode_passages(), save_cache() (DenseRetriever)
         self.index, self.kb_dir, self._last_cache = index, kb_dir, None
+        self.translator = None   # переводчик ru→kk для казахских ответов (load_translator)
 
     @classmethod
     def load(cls, llm_model=LLM_MODEL, embed_device="cpu", kb_dir=None):
@@ -82,7 +87,22 @@ class Assistant:
                   "embedding": f"{EMBED_MODEL} (запрос на {embed_device if gpu else 'cpu'})",
                   "top_k": TOP_K, "llm": llm_model, "variant": VARIANT, "llm_options": llm_cfg["options"],
                   "kb": kb_dir.name}
-        return cls(chunks, docs, r.search, llm, TOP_K, config, index=r, kb_dir=kb_dir)
+        a = cls(chunks, docs, r.search, llm, TOP_K, config, index=r, kb_dir=kb_dir)
+        a.load_translator()
+        return a
+
+    def load_translator(self, model_id=TRANSLATOR):
+        """Переводчик ru→kk (issai/tilmash, NLLB 1.3B) на CPU, если модель уже скачана в кэш HF.
+        Нет модели — казахские ответы идут запасным путём (lang_fix.direct_kk), чат работает."""
+        from src.lang_fix import MTTranslator
+        try:
+            # выбранный на dev вариант pivot_mt_protect: жадный перевод, int8, 6 потоков, защита терминов
+            self.translator = MTTranslator(model_id, local_files_only=True, num_beams=1, int8=True,
+                                           threads=6, protect=True)
+        except Exception as e:  # noqa: BLE001
+            print(f"Переводчик {model_id} не загружен ({type(e).__name__}): kk-ответы без него")
+            self.translator = None
+        self.config["kk_translator"] = self.translator.model_id + " (CPU)" if self.translator else None
 
     def reindex(self):
         """После изменения kb/: заново режем документы на фрагменты, но эмбеддинги считаем только
@@ -141,7 +161,7 @@ class Assistant:
         top = self.search(question, self.k)
         t1 = time.perf_counter()
         found = [self.chunks[ci] for ci in top]
-        answer = self.llm(build_messages(question, lang, found)).strip()
+        answer, fix = self.generate(question, lang, found)
         t2 = time.perf_counter()
 
         cited = cited_numbers(answer, len(found))
@@ -153,8 +173,16 @@ class Assistant:
                             "page": p1, "page_end": p2, "start": c["start"], "end": c["end"],
                             "text": c["text"], "cited": n in cited})
         return {"question": question, "lang": lang, "answer": answer, "refusal": refusal,
-                "cited": cited, "sources": sources,
+                "cited": cited, "sources": sources, "lang_fix": fix,
                 "search_ms": round((t1 - t0) * 1000), "llm_s": round(t2 - t1, 1)}
+
+    def generate(self, question, lang, found, kk_fix=True):
+        """Ответ LLM. Для kk — src/lang_fix.kk_answer: с переводчиком qwen3 пишет по-русски, переводчик
+        переводит, числа/ссылки/термины проверяются; без переводчика — правило языка, автоперевод,
+        точечная замена терминов по словарю."""
+        if lang != "kk" or not kk_fix:
+            return self.llm(build_messages(question, lang, found)).strip(), None
+        return kk_answer(self.llm, self.translator, question, found, self.k)
 
     def page_text(self, doc, page, start=None, end=None):
         """Текст страницы (нормализованный, как его видел поиск) — для кнопки «Открыть страницу».
