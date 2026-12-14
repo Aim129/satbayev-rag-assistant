@@ -22,8 +22,8 @@ import re
 import time
 from bisect import bisect_right
 
-from src.generation import REFUSAL, VARIANTS, build_messages, detect_lang, ollama_client
-from src.lang_fix import kk_answer
+from src.generation import REFUSAL, VARIANTS, build_messages, ollama_client
+from src.lang_fix import detect_question_lang, kk_answer
 
 EMBED_MODEL = "BAAI/bge-m3"
 LLM_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
@@ -156,7 +156,8 @@ class Assistant:
     def ask(self, question, lang="auto"):
         question = question.strip()
         if lang not in LANGS:
-            lang = detect_lang(question) or "ru"  # kk узнаём по буквам ә, ғ, қ, ң, ө, ұ, ү, һ, і
+            # kk — по буквам ә, ғ, қ, ң, ө, ұ, ү, һ, і или по частым казахским словам без них («калай»)
+            lang = detect_question_lang(question) or "ru"
         t0 = time.perf_counter()
         top = self.search(question, self.k)
         t1 = time.perf_counter()

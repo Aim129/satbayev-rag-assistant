@@ -340,6 +340,52 @@ def postedit(llm, kk, k=5):
     return (ed if ok else kk), ok
 
 
+# ---------- Неаккуратные вопросы (09.12): казахский без казахских букв, смесь русских и казахских слов ----------
+# Пример из чата: «академический демалыс калай алады» — поиск нашёл верные фрагменты, но
+# 1) язык определился как ru (нет букв ә, қ, ұ…), 2) qwen3 отказала («информация не найдена»).
+PLAIN = str.maketrans("әғқңөұүһіӘҒҚҢӨҰҮҺІ", "агкноуухиАГКНОУУХИ")
+
+
+def to_plain(text):
+    """Казахские буквы → похожие русские (как пишут на русской раскладке): қалай → калай."""
+    return text.translate(PLAIN)
+
+
+# Частые казахские слова вопросов в написании без казахских букв. Список составлен из служебных и
+# вопросительных слов казахского языка (не по вопросам dev); слова, совпадающие с русскими
+# («не», «бар», «ким», «пан», «беру»), не включены.
+KK_COMMON = """қалай қандай қанша қашан қайда қайдан қай қайсы неше нешеде неге неліктен нені неден
+үшін және немесе деген дегеніміз дегеніміз туралы бойынша керек қажет болады бола болса болып
+алады алуға аламын алам алу береді тапсыру тапсыруға мен менің біз біздің сіз сіздің маған
+ма ме ба бе па пе жоқ мүмкін рұқсат етіледі оқу оқуға оқып демалыс сабақ сабаққа емтихан
+емтиханды бағасы мерзімі жатақхана оқытушы университетте университетке""".split()
+KK_PLAIN_WORDS = {to_plain(w) for w in KK_COMMON}
+
+
+def detect_question_lang(text):
+    """Язык вопроса в чате. Сначала как раньше (generation.detect_lang: казахские буквы, латиница);
+    если вышло ru, но в вопросе есть частые казахские слова без казахских букв — kk.
+    Эксперименты этапов 6–7 не меняются: там язык берётся из data/questions.csv."""
+    from src.generation import detect_lang
+    lang = detect_lang(text)
+    if lang == "ru" and any(w in KK_PLAIN_WORDS for w in re.findall(r"[а-яё]+", text.lower())):
+        return "kk"
+    return lang
+
+
+REWRITE_SYSTEM = """Перепиши вопрос студента грамотно на русском языке.
+Вопрос может быть на казахском языке без казахских букв (калай = қалай, канша = қанша), с опечатками или со смесью русских и казахских слов.
+Сохрани смысл. Ничего не добавляй и не отвечай на вопрос. Напиши только переписанный вопрос одной строкой."""
+
+
+def rewrite_question(llm, question):
+    """Вопрос, переписанный qwen3 грамотно по-русски; пусто — если ответ не похож на вопрос."""
+    rq = llm([{"role": "system", "content": REWRITE_SYSTEM},
+              {"role": "user", "content": question}]).strip().strip("«»\"'").splitlines()
+    rq = rq[0].strip() if rq else ""
+    return rq if 0 < len(rq) <= 3 * len(question) + 40 else ""
+
+
 def direct_kk(llm, messages, chunks_text, k=5):
     """Запасной путь (без переводчика): строгое правило языка → автоперевод своей qwen3 при > 10%
     русских слов → точечная замена терминов по словарю."""
@@ -354,19 +400,35 @@ def direct_kk(llm, messages, chunks_text, k=5):
     return ans, info
 
 
-def kk_answer(llm, translator, question, chunks, k=5):
+def kk_answer(llm, translator, question, chunks, k=5, retry=True):
     """Казахский ответ.
     С переводчиком (issai/tilmash): qwen3 отвечает по-русски (так она точнее, этап 6) → переводчик
     переводит по предложениям → check_translation. Если числа, ссылки [n] или «не более/не менее»
     разошлись — перевод не показываем, идём запасным путём direct_kk. Если остались русские термины —
-    точечная замена. Без переводчика — сразу direct_kk."""
+    точечная замена. Без переводчика — сразу direct_kk.
+    retry: если модель отказала, а фрагменты есть — qwen3 переписывает вопрос грамотно по-русски
+    (rewrite_question) и отвечает ещё раз на тех же фрагментах (09.12, замер — src/kk_noisy_exp.py)."""
     from src.generation import REFUSAL, build_messages
     from src.assistant import is_refusal
     text = "\n".join(c["text"] for c in chunks)
     if translator is None:
-        return direct_kk(llm, build_messages(question, "kk", chunks), text, k)
+        ans, info = direct_kk(llm, build_messages(question, "kk", chunks), text, k)
+        if retry and chunks and is_refusal(ans):
+            rq = rewrite_question(llm, question)
+            if rq:
+                ans2, d = direct_kk(llm, build_messages(rq, "kk", chunks), text, k)
+                info = {**d, "retry": {"question": rq, "refusal": is_refusal(ans2)}}
+                ans = ans2
+        return ans, info
     draft = llm(build_messages(question, "ru", chunks)).strip()
     info = {"mode": "pivot", "draft_ru": draft, "translated": True}
+    if retry and chunks and is_refusal(draft):
+        rq = rewrite_question(llm, question)
+        if rq:
+            draft2 = llm(build_messages(rq, "ru", chunks)).strip()
+            info["retry"] = {"question": rq, "draft_ru": draft2, "refusal": is_refusal(draft2)}
+            if not is_refusal(draft2):
+                draft = info["draft_ru"] = draft2
     if is_refusal(draft):
         return REFUSAL["kk"], {**info, "translated": False}
     tail = ""

@@ -194,9 +194,25 @@ def test_kk_language_fix():
     # перевод потерял ссылку → не показываем, запасной путь (прямой kk-ответ)
     r = run([russian, kazakh], translator=lambda ru: "Эдвайзер — оқытушы.")
     assert r["lang_fix"]["mode"] == "pivot→direct" and r["answer"] == kazakh
-    # отказ не переводится: казахская фраза отказа
-    r = run(["Информация не найдена в доступных источниках."], translator=good)
+    # отказ → вопрос переписывается по-русски → вторая попытка; снова отказ → казахская фраза отказа
+    refuse = "Информация не найдена в доступных источниках."
+    r = run([refuse, "Кто такой эдвайзер?", refuse], translator=good)
     assert r["refusal"] and r["answer"] == "Қолжетімді дереккөздерде ақпарат табылмады."
+    assert calls[1][-1]["content"] == "Эдвайзер деген кім?" and "Вопрос: Кто такой эдвайзер?" in calls[2][-1]["content"]
+    assert r["lang_fix"]["retry"]["refusal"]
+    # вторая попытка ответила → её черновик переводится
+    r = run([refuse, "Кто такой эдвайзер?", russian], translator=good)
+    assert not r["refusal"] and r["cited"] == [1] and r["lang_fix"]["draft_ru"] == russian
+    # без переводчика: тот же повтор через прямой kk-ответ
+    r = run(["Қолжетімді дереккөздерде ақпарат табылмады.", "Кто такой эдвайзер?", kazakh])
+    assert not r["refusal"] and r["answer"] == kazakh and not r["lang_fix"]["retry"]["refusal"]
+
+    # язык вопроса: казахский без казахских букв и смесь слов — kk; русский и английский — без изменений
+    from src.lang_fix import detect_question_lang, to_plain
+    assert detect_question_lang("академический демалыс калай алады") == "kk"
+    assert detect_question_lang(to_plain("Емтихан сессиясы қашан басталады?")) == "kk"
+    assert detect_question_lang("Как получить академический отпуск?") == "ru"
+    assert detect_question_lang("How to take an academic leave?") == "en"
     # черновик уже казахский → переводчик не вызывается
     kk_draft = "Күзгі семестрде FX бағасын қайта тапсыру кезеңі 04.01.2027 – 08.01.2027 [2]."
     r = run([kk_draft], translator=lambda ru: 1 / 0)
