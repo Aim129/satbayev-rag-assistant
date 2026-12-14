@@ -1,0 +1,1271 @@
+{
+ "judge": "Claude (LLM-as-judge), blind, 8 variants shuffled per question, seed 2026",
+ "per_variant": {
+  "pivot_mt_fast": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q009": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q023": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q026": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q029": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q032": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q035": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q051": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q061": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q082": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q089": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q098": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q101": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q109": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q114": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q117": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q131": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q138": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q141": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  },
+  "pivot_mt_protect": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q009": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q023": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q026": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q029": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q032": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q035": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q051": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q061": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q082": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q089": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q098": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q101": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q109": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q114": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q117": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q131": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q138": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q141": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  },
+  "postedit": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q009": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q023": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q026": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q029": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q032": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q035": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q051": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q061": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q082": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q089": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q098": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q101": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q109": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q114": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q117": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q131": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q138": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q141": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  },
+  "base": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q009": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q023": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q026": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q029": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q032": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q035": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q051": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q061": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q082": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q089": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q098": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q101": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q109": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q114": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q117": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q131": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q138": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q141": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  },
+  "pivot_mt": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q009": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q023": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q026": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q029": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q032": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q035": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q051": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q061": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q082": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q089": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q098": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q101": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q109": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q114": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q117": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q131": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q138": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q141": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  },
+  "pivot_llm": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q009": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q023": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q026": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q029": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q032": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q035": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q051": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q061": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q082": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q089": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q098": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q101": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q109": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q114": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q117": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q131": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q138": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q141": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  },
+  "gloss": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q009": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q023": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q026": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q029": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q032": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q035": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q051": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q061": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q082": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q089": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q098": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q101": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q109": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q114": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q117": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q131": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q138": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q141": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  },
+  "pr5": {
+   "q002": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q005": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q009": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 0.5
+   },
+   "q023": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q026": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q029": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q032": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q035": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q051": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q055": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q061": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q075": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q080": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q082": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q089": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q092": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q095": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q098": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0
+   },
+   "q101": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 0
+   },
+   "q109": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q114": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q117": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q131": {
+    "russian_left": 1,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q138": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q141": {
+    "russian_left": 1,
+    "distortion": 1,
+    "correct": 0.5
+   },
+   "q169": {
+    "russian_left": 0,
+    "distortion": 1,
+    "correct": 1
+   },
+   "q150": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q162": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q164": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   },
+   "q166": {
+    "russian_left": 0,
+    "distortion": 0,
+    "correct": 1
+   }
+  }
+ },
+ "totals": {
+  "base": {
+   "n": 30,
+   "russian_left": 21,
+   "distortion": 6,
+   "correct": 0.583
+  },
+  "pr5": {
+   "n": 30,
+   "russian_left": 18,
+   "distortion": 19,
+   "correct": 0.517
+  },
+  "gloss": {
+   "n": 30,
+   "russian_left": 13,
+   "distortion": 15,
+   "correct": 0.633
+  },
+  "postedit": {
+   "n": 30,
+   "russian_left": 11,
+   "distortion": 18,
+   "correct": 0.55
+  },
+  "pivot_llm": {
+   "n": 30,
+   "russian_left": 17,
+   "distortion": 15,
+   "correct": 0.583
+  },
+  "pivot_mt": {
+   "n": 30,
+   "russian_left": 1,
+   "distortion": 7,
+   "correct": 0.633
+  },
+  "pivot_mt_fast": {
+   "n": 30,
+   "russian_left": 1,
+   "distortion": 8,
+   "correct": 0.633
+  },
+  "pivot_mt_protect": {
+   "n": 30,
+   "russian_left": 0,
+   "distortion": 5,
+   "correct": 0.7
+  }
+ }
+}
