@@ -27,6 +27,9 @@ python -m venv --system-site-packages .venv   # torch с CUDA берётся и�
 | Один вопрос из консоли | `.venv\Scripts\python -m src.assistant ask "вопрос"` |
 | Сверка поиска на CPU с этапом 6 (dev) | `.venv\Scripts\python -m src.assistant check` |
 | Язык kk-ответов чата: варианты на dev | `.venv\Scripts\python -m src.kk_lang_exp run --variant pivot_mt_protect`, затем `... summary` |
+| kk-вопросы без казахских букв: замер на dev | `.venv\Scripts\python -m src.kk_noisy_exp langdetect`, затем `contexts` → `run` → `summary` |
+| Этап 7: один прогон на test | `.venv\Scripts\python -m src.run_final retrieval` → `answers` → `summary` (повтор шага — только `--force`) |
+| Этап 7: ablation (dev) | `.venv\Scripts\python -m src.run_ablation retrieval` → `answers` → `summary` |
 | Тест конвейера на заглушках | `.venv\Scripts\python -m tests.test_assistant` |
 | Проверка скрипта на заглушках | `.venv\Scripts\python -m src.check_data --questions tests/fixtures/questions.csv --docs tests/fixtures/docs` |
 
@@ -43,4 +46,8 @@ python -m venv --system-site-packages .venv   # torch с CUDA берётся и�
 - [x] 3. Эмбеддинги (`python -m src.run_embeddings`): e5-base / BGE-M3 / kazakh-e5 / granite-kk — выбран BGE-M3
 - [x] 4. Поиск (`python -m src.run_search`): BM25 слова / BM25 4-граммы / dense / гибрид RRF — выбран dense BGE-M3
 - [x] 5. Реранкер (`python -m src.run_rerank`): без / bge-reranker-v2-m3 20→5 — оставлен без реранкера
-- [~] 6. LLM: `python -m src.generation contexts` (фрагменты один раз) → `python -m src.generation run --llm ollama:<модель>` / `--llm api` (ключ в `.env`, см. `.env.example`) → ручная оценка в CSV → `python -m src.summarize_llm` · 7. Финал · 8. Продукт
+- [x] 6. LLM (`python -m src.generation contexts` → `python -m src.generation run --llm ollama:<модель> --variant rp11` → оценка → `python -m src.summarize_llm`): qwen3:4b-instruct-2507 / qwen2.5:7b — выбрана qwen3:4b-instruct (равны по качеству, в 5 раз быстрее); 6б — repeat_penalty 1.1 убрал зацикливание
+- [x] 7. Финал: test один раз — R@5 0.533, MRR 0.44, faithful 0.83, correct 0.58, 3.9 с на ответ; ablation на dev — без поиска correct 0.14, e5 вместо BGE-M3 0.40
+- [x] 8. Продукт: чат с источниками (`src.chat_app`), админ-панель документов (`/admin`), казахские ответы через переводчик issai/tilmash, казахские вопросы без казахских букв
+
+Цифры, решения и примеры ошибок по каждому этапу — `results/summary.md`.
